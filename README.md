@@ -1,5 +1,7 @@
 # 🪝 HookSpy — Real-time Webhook Relay & Inspector
 
+![HookSpy Dashboard](screenshot.png)
+
 A developer tool to capture, inspect, replay, and diff incoming webhook payloads in real-time. Think RequestBin meets ngrok dashboard.
 
 ## What It Does
