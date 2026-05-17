@@ -1,0 +1,32 @@
+# Web framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+
+# Database
+sqlalchemy==2.0.23
+asyncpg==0.29.0          
+alembic==1.13.0
+psycopg2-binary==2.9.9   
+
+# Redis
+redis==5.0.1
+aioredis==2.0.1
+
+# Auth
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+
+# HTTP client (for replay feature)
+httpx==0.25.2
+
+# Environment variables
+python-dotenv==1.0.0
+
+# CORS
+python-multipart==0.0.6
+
+# SSE
+sse-starlette==1.8.2
+
+email-validator==2.1.0

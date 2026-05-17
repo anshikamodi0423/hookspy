@@ -1,0 +1,74 @@
+# docker-compose.yml
+# Run everything: docker compose up --build
+# Stop everything: docker compose down
+# Stop + delete data: docker compose down -v
+
+version: "3.8"
+
+services:
+  # ---- PostgreSQL Database ----
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: hookspy_user
+      POSTGRES_PASSWORD: hookspy_pass
+      POSTGRES_DB: hookspy_db
+    ports:
+      - "5432:5432"
+    volumes:
+      # Named volume — data persists between restarts
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hookspy_user -d hookspy_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ---- Redis (Pub/Sub) ----
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ---- FastAPI Backend ----
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      # Override .env settings for Docker networking
+      # "postgres" and "redis" are the service names above —
+      # Docker Compose creates a network where services can
+      # reach each other by name instead of localhost
+      DATABASE_URL: postgresql+asyncpg://hookspy_user:hookspy_pass@postgres:5432/hookspy_db
+      DATABASE_URL_SYNC: postgresql+psycopg2://hookspy_user:hookspy_pass@postgres:5432/hookspy_db
+      REDIS_URL: redis://redis:6379/0
+      BACKEND_URL: http://localhost:8000
+      FRONTEND_URL: http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Run migrations first, then start the server
+    command: >
+      sh -c "
+        alembic upgrade head &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000
+      "
+
+  # ---- React Frontend ----
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
